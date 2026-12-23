@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
+  App as AntdApp,
   Button,
   Descriptions,
   Drawer,
@@ -10,7 +11,6 @@ import {
   Tag,
   Tooltip,
   Typography,
-  message as antMessage,
   theme,
 } from "antd";
 import {
@@ -24,6 +24,7 @@ import {
 } from "@ant-design/icons";
 import type { InputRef } from "antd";
 import type { KafkaMessage } from "../../types";
+import { useAppTheme } from "../../theme/ThemeMeta";
 import { formatTimestamp } from "../../utils/format";
 
 const { Text } = Typography;
@@ -255,6 +256,9 @@ function ValueViewer({
 }: ValueViewerProps) {
   const preStyle = usePreStyle();
   const { token } = theme.useToken();
+  const { palette } = useAppTheme();
+  const { syntax } = palette;
+  const { message } = AntdApp.useApp();
   const source = text ?? placeholder;
 
   // 解析原始文本：结构化数据同时保留 pretty 文本供 Raw 视图使用
@@ -388,8 +392,8 @@ function ValueViewer({
         <mark
           key={key++}
           style={{
-            background: active ? token.colorWarning : token.colorWarningBorder,
-            color: active ? token.colorTextLightSolid : undefined,
+            background: active ? syntax.activeMatchBg : syntax.matchBg,
+            color: active ? syntax.activeMatchText : syntax.matchText,
             borderRadius: 2,
             padding: "0 1px",
           }}
@@ -449,19 +453,19 @@ function ValueViewer({
 
     // key 整体作为一个 flex item，避免引号/冒号被拆成独立列
     const keyEl = (
-      <span style={{ flex: "0 0 auto", whiteSpace: "pre" }}>
+      <span style={{ flex: "0 0 auto", whiteSpace: "pre", color: syntax.key }}>
         {node.keyLabel !== null &&
           (node.keyIsIndex ? (
-            <span style={{ color: token.colorTextQuaternary }}>{node.keyLabel}</span>
+            <span style={{ color: syntax.punctuation }}>{node.keyLabel}</span>
           ) : (
             <>
-              <span style={{ color: token.colorTextTertiary }}>"</span>
+              <span style={{ color: syntax.punctuation }}>"</span>
               {highlight(node.keyLabel, isActive)}
-              <span style={{ color: token.colorTextTertiary }}>"</span>
+              <span style={{ color: syntax.punctuation }}>"</span>
             </>
           ))}
         {node.keyLabel !== null && (
-          <span style={{ color: token.colorTextTertiary }}>:&nbsp;</span>
+          <span style={{ color: syntax.punctuation }}>:&nbsp;</span>
         )}
       </span>
     );
@@ -473,7 +477,7 @@ function ValueViewer({
             <div style={rowStyle} ref={isActive ? activeRowRef : undefined}>
               {toggleEl}
               {keyEl}
-              <span style={{ flex: "1 1 auto", minWidth: 0, color: token.colorTextTertiary }}>
+              <span style={{ flex: "1 1 auto", minWidth: 0, color: syntax.punctuation }}>
                 {node.kind === "object" ? "{" : "["}
               </span>
             </div>
@@ -491,7 +495,7 @@ function ValueViewer({
                   lineHeight: "20px",
                   fontFamily: MONO_FONT,
                   fontSize: 12,
-                  color: token.colorTextTertiary,
+                  color: syntax.punctuation,
                 }}
               >
                 {node.kind === "object" ? "}" : "]"}
@@ -515,7 +519,7 @@ function ValueViewer({
               flex: "1 1 auto",
               minWidth: 0,
               cursor: canToggle ? "pointer" : undefined,
-              color: token.colorTextTertiary,
+              color: syntax.punctuation,
             }}
           >
             {canToggle
@@ -526,7 +530,7 @@ function ValueViewer({
                 ? "{}"
                 : "[]"}
             {canToggle && (
-              <span style={{ color: token.colorTextQuaternary, marginLeft: 6 }}>{summary}</span>
+              <span style={{ color: token.colorTextTertiary, marginLeft: 6 }}>{summary}</span>
             )}
           </span>
         </div>
@@ -535,19 +539,19 @@ function ValueViewer({
 
     const leafColor =
       node.kind === "string"
-        ? token.colorSuccess
+        ? syntax.string
         : node.kind === "number"
-          ? token.colorWarning
+          ? syntax.number
           : node.kind === "boolean"
-            ? token.purple
-            : token.colorTextTertiary;
+            ? syntax.boolean
+            : syntax.nullValue;
 
     const leafContent =
       node.kind === "string" ? (
         <>
-          <span style={{ color: token.colorTextTertiary }}>"</span>
+          <span style={{ color: syntax.punctuation }}>"</span>
           <span style={{ color: leafColor }}>{highlight(String(node.value), isActive)}</span>
-          <span style={{ color: token.colorTextTertiary }}>"</span>
+          <span style={{ color: syntax.punctuation }}>"</span>
         </>
       ) : (
         <span
@@ -581,8 +585,8 @@ function ValueViewer({
         key={i}
         ref={isActive ? activeMarkRef : undefined}
         style={{
-          background: isActive ? token.colorWarning : token.colorWarningBorder,
-          color: token.colorTextLightSolid,
+          background: isActive ? syntax.activeMatchBg : syntax.matchBg,
+          color: isActive ? syntax.activeMatchText : syntax.matchText,
           borderRadius: 2,
           padding: "0 1px",
         }}
@@ -646,7 +650,7 @@ function ValueViewer({
               icon={<CopyOutlined />}
               onClick={() => {
                 navigator.clipboard.writeText(copyText).then(() => {
-                  void antMessage.success("Copied");
+                  void message.success("Copied");
                 });
               }}
             />

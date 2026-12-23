@@ -426,6 +426,7 @@ pub async fn start_live_consume(
     state: State<'_, AppState>,
     req: FetchMessagesRequest,
     session_id: String,
+    query: String,
     channel: tauri::ipc::Channel<KafkaMessage>,
 ) -> Result<(), String> {
     let cluster = state
@@ -433,6 +434,7 @@ pub async fn start_live_consume(
         .get_config(&req.cluster_id)
         .ok_or_else(|| format!("[CONFIG] cluster `{}` not found", req.cluster_id))?;
     let timeout = Duration::from_millis(cluster.request_timeout_ms as u64);
+    let query_lower = query.trim().to_lowercase();
 
     // 停掉同 session_id 的旧实例（前端重连场景）
     if let Some(old) = state.live_sessions.lock().remove(&session_id) {
@@ -497,6 +499,12 @@ pub async fn start_live_consume(
             }
             match consumer.poll(Duration::from_millis(200)) {
                 Some(Ok(m)) => {
+                    // 先匹配后转换:空查询不过滤;非命中消息直接跳过,不拷贝/转换。
+                    if !query_lower.is_empty()
+                        && !raw_matches(m.key(), m.payload().unwrap_or(&[]), &query_lower)
+                    {
+                        continue;
+                    }
                     if channel.send(borrowed_to_kafka_message(&m)).is_err() {
                         break; // 前端已关闭/导航离开
                     }

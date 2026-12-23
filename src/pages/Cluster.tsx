@@ -9,6 +9,7 @@ import {
   Tooltip,
   Typography,
   App as AntdApp,
+  theme,
 } from "antd";
 import { PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined, DisconnectOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -41,6 +42,7 @@ interface SortableCardProps {
 
 function SortableClusterCard({ c, active, onNavigate, onSetActive, onEdit, onDelete }: SortableCardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id });
+  const { token } = theme.useToken();
 
   return (
     <Card
@@ -73,7 +75,7 @@ function SortableClusterCard({ c, active, onNavigate, onSetActive, onEdit, onDel
         <Space size={2} onClick={(e) => e.stopPropagation()}>
           {active ? (
               <Tooltip title="Active">
-                <Button type="text" size="small" icon={<LinkOutlined style={{ color: "#52c41a" }} />} />
+                <Button type="text" size="small" icon={<LinkOutlined style={{ color: token.colorSuccess }} />} />
               </Tooltip>
             ) : (
               <Tooltip title="Set as active">

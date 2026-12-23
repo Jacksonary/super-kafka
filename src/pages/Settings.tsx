@@ -1,5 +1,6 @@
 import { Card, Checkbox, Descriptions, InputNumber, Radio, Space, Typography, App as AntdApp } from "antd";
 import { useSettings } from "../store/settingsStore";
+import type { AppConfig } from "../types";
 
 const { Text } = Typography;
 
@@ -22,12 +23,13 @@ export default function Settings() {
         <Descriptions column={1} size="small" labelStyle={{ width: 200 }}>
           <Descriptions.Item label="Theme">
             <Radio.Group
-              value={config.theme === "light" ? "light" : "dark"}
+              value={config.theme}
               disabled={loading}
-              onChange={(e) => handleSave({ theme: e.target.value as "light" | "dark" })}
+              onChange={(e) => handleSave({ theme: e.target.value as AppConfig["theme"] })}
             >
               <Radio.Button value="dark">Dark</Radio.Button>
               <Radio.Button value="light">Light</Radio.Button>
+              <Radio.Button value="system">System</Radio.Button>
             </Radio.Group>
           </Descriptions.Item>
           <Descriptions.Item label="Default fetch limit">

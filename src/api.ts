@@ -195,6 +195,7 @@ export const api = {
   async startLiveConsume(
     req: T.FetchMessagesRequest,
     sessionId: string,
+    query: string,
     onMessage: (msg: T.KafkaMessage) => void,
   ) {
     const { Channel } = await import("@tauri-apps/api/core");
@@ -203,6 +204,7 @@ export const api = {
     await tauriInvoke<void>("start_live_consume", {
       req: { ...req, fetch_mode: toBackendFetchMode(req.fetch_mode) },
       sessionId,
+      query,
       channel: ch,
     });
     return ch;

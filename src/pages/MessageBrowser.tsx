@@ -82,6 +82,7 @@ export default function MessageBrowser({
   // Live mode state
   const [viewMode, setViewMode] = useState<ViewMode>("fetch");
   const [liveRunning, setLiveRunning] = useState(false);
+  const [liveQuery, setLiveQuery] = useState("");
   const [liveMessages, setLiveMessages] = useState<KafkaMessage[]>([]);
   const liveSessionIdRef = useRef<string | null>(null);
   const liveChannelRef = useRef<unknown>(null);
@@ -177,6 +178,7 @@ export default function MessageBrowser({
       const ch = await api.startLiveConsume(
         { cluster_id: currentClusterId, topic, partition, fetch_mode: { type: "latest" }, limit: 0 },
         sessionId,
+        liveQuery,
         (msg) => {
           setLiveMessages((prev) => {
             const next = [msg, ...prev];
@@ -190,7 +192,7 @@ export default function MessageBrowser({
       setLiveRunning(false);
       liveSessionIdRef.current = null;
     }
-  }, [currentClusterId, topic, partition, message]);
+  }, [currentClusterId, topic, partition, liveQuery, message]);
 
   // 结束/停止时清理批量追加定时器，并把剩余命中一次性刷出。
   const clearSearchFlush = useCallback(() => {
@@ -650,7 +652,17 @@ export default function MessageBrowser({
             )}
           </Space>
         ) : (
-          <span />
+          <Space wrap size={12}>
+            <Input
+              allowClear
+              prefix={<SearchOutlined />}
+              placeholder="Filter live messages by key/value (applies on Start)"
+              value={liveQuery}
+              onChange={(e) => setLiveQuery(e.target.value)}
+              disabled={liveRunning}
+              style={{ width: 320 }}
+            />
+          </Space>
         )}
         <Space>
           <Button
@@ -726,7 +738,10 @@ export default function MessageBrowser({
           size="small"
           variant="borderless"
           value={pageSize}
-          style={{ width: 100 }}
+          // 宽度随当前选项文本自适应；minWidth 防止切换选项时宽度抖动。
+          // antd small/borderless 下 "100 / page" 需约 104px，固定 100px 会触发省略号截断。
+          popupMatchSelectWidth={false}
+          style={{ width: "auto", minWidth: 104 }}
           onChange={(v) => {
             setPageSize(v);
             setPage(1);

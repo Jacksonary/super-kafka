@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppLogo from "../Common/AppLogo";
-import { Alert, Button, Dropdown, Layout, Menu, Modal, Progress, Tooltip, Typography, message as antMessage } from "antd";
+import { Alert, App as AntdApp, Button, Dropdown, Layout, Menu, Progress, Tooltip, Typography } from "antd";
 import { useClusterOrder } from "../../hooks/useClusterOrder";
 import {
   UnorderedListOutlined,
@@ -20,6 +20,7 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { useUpdateCheck } from "../../useUpdateCheck";
 import { useSettings } from "../../store/settingsStore";
+import { useAppTheme } from "../../theme/ThemeMeta";
 import { theme } from "antd";
 import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
 import { useClusterStore } from "../../store/clusterStore";
@@ -62,14 +63,16 @@ function GiteeIcon() {
 }
 
 export default function MainLayout() {
+  const { modal, message } = AntdApp.useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const { clusters, currentClusterId, setCurrentClusterId, currentSummary, connecting, refreshCurrentSummary, requestAddCluster } = useClusterStore();
   const { applySortOrder } = useClusterOrder();
   const { token } = theme.useToken();
   const { config: appConfig } = useSettings();
-  const isDark = appConfig.theme !== "light";
-  const hoverBg = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)";
+  const { effectiveTheme, palette } = useAppTheme();
+  const isDark = effectiveTheme === "dark";
+  const hoverBg = palette.bgHover;
   const { state: updateState, setState: setUpdateState, fallback, checking, recheck } = useUpdateCheck(__APP_VERSION__, appConfig.check_updates_on_startup);
 
   const readyVersionRef = useRef<string>("");
@@ -96,7 +99,7 @@ export default function MainLayout() {
   function showRestartModal(version: string) {
     if (modalOpenRef.current) return;
     modalOpenRef.current = true;
-    Modal.confirm({
+    modal.confirm({
       title: "Update ready",
       content: version
         ? `Version ${version} has been downloaded. Restart now to apply the update, or continue working and restart later.`
@@ -109,7 +112,7 @@ export default function MainLayout() {
           try {
             await pendingUpdateRef.current.install();
           } catch (e) {
-            Modal.error({
+            modal.error({
               title: "Update installation failed",
               content: (
                 <>
@@ -125,7 +128,7 @@ export default function MainLayout() {
         try {
           await relaunch();
         } catch (e) {
-          Modal.error({
+          modal.error({
             title: "Restart failed",
             content: "The update was installed successfully but the app could not restart automatically. Please quit and reopen the app to apply the update.",
           });
@@ -230,10 +233,10 @@ export default function MainLayout() {
   }, [currentSummary]);
 
   const statusColor = useMemo(() => {
-    if (currentSummary?.status === "error") return "#ff4d4f";
-    if (currentSummary?.status === "connected") return isDegraded ? "#faad14" : "#52c41a";
-    return "#8c8c8c";
-  }, [currentSummary?.status, isDegraded]);
+    if (currentSummary?.status === "error") return token.colorError;
+    if (currentSummary?.status === "connected") return isDegraded ? token.colorWarning : token.colorSuccess;
+    return token.colorTextTertiary;
+  }, [currentSummary?.status, isDegraded, token.colorError, token.colorWarning, token.colorSuccess, token.colorTextTertiary]);
 
   const [clusterDropdownOpen, setClusterDropdownOpen] = useState(false);
 
@@ -248,13 +251,13 @@ export default function MainLayout() {
     {
       key: "__add",
       label: (
-        <span style={{ color: token.colorPrimary }}>
+        <span style={{ color: palette.primaryText }}>
           <PlusOutlined style={{ marginRight: 6 }} />
           Add Cluster
         </span>
       ),
     },
-  ], [clusters, applySortOrder, token.colorPrimary]);
+  ], [clusters, applySortOrder, palette.primaryText]);
 
   const handleClusterMenuClick = useCallback(({ key }: { key: string }) => {
     if (key === "__add") {
@@ -408,7 +411,7 @@ export default function MainLayout() {
                     marginTop: 2,
                     paddingLeft: 10,
                     fontSize: 11,
-                    color: "#ff4d4f",
+                    color: token.colorError,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -419,7 +422,7 @@ export default function MainLayout() {
               </Tooltip>
             )}
             {!connecting && isDegraded && (
-              <Text style={{ display: "block", marginTop: 2, paddingLeft: 10, fontSize: 11, color: "#faad14" }}>
+              <Text style={{ display: "block", marginTop: 2, paddingLeft: 10, fontSize: 11, color: token.colorWarning }}>
                 {currentSummary?.online_broker_count}/{currentSummary?.broker_count} brokers online
               </Text>
             )}
@@ -450,7 +453,7 @@ export default function MainLayout() {
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.color = token.colorTextSecondary;
-                e.currentTarget.style.background = "rgba(255,255,255,0.06)";
+                e.currentTarget.style.background = hoverBg;
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.color = token.colorTextQuaternary;
@@ -538,8 +541,8 @@ export default function MainLayout() {
                       onClick={async () => {
                         if (checking) return;
                         const result = await recheck();
-                        if (result === "up-to-date") antMessage.info("Already up to date");
-                        else if (result === "error") antMessage.error("Failed to check for updates");
+                        if (result === "up-to-date") message.info("Already up to date");
+                        else if (result === "error") message.error("Failed to check for updates");
                       }}
                     />
                   </Tooltip>

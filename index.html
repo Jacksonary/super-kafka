@@ -7,28 +7,56 @@
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="alternate icon" href="/favicon.ico" />
     <!--
-      Inline boot script: 同步从 localStorage 读 theme 并写到 <html data-theme> 上。
-      必须在 <body> 之前的 inline 位置，且不带 defer/module，浏览器才会在第一次 paint
-      之前同步执行。否则 main.tsx (type=module) 异步加载期间，浏览器会用默认白底渲染
-      一帧 → 闪屏。
+      Inline boot script: 同步从 localStorage 读 theme 偏好（light/dark/system）并解析为
+      实际主题写到 <html data-theme> 上。必须在 <body> 之前的 inline 位置，且不带
+      defer/module，浏览器才会在第一次 paint 之前同步执行，避免闪屏。
+      解析逻辑与 src/theme/systemTheme.ts 保持一致：缺失/非法值默认 dark（兼容旧版本）。
     -->
     <script>
       (function () {
+        var resolved = "dark";
         try {
-          var t = localStorage.getItem("super-kafka:theme");
-          document.documentElement.dataset.theme = t === "light" ? "light" : "dark";
+          var pref = localStorage.getItem("super-kafka:theme");
+          if (pref === "light" || pref === "dark") {
+            resolved = pref;
+          } else if (pref === "system") {
+            if (typeof window.matchMedia === "function") {
+              resolved = window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+            }
+          }
         } catch (e) {
-          document.documentElement.dataset.theme = "dark";
+          resolved = "dark";
         }
+        document.documentElement.dataset.theme = resolved;
       })();
     </script>
     <!--
-      Inline style: 在外部 CSS 还没加载完时立刻给 html/body 一个主题背景，避免
-      WebView 第一帧的白底闪。规则比 index.css 简化，只覆盖背景色。
+      首帧兜底：仅定义 --sk-bg-layout / --sk-text / --sk-border 三个最小变量，值必须与
+      src/theme/palette.ts 的 PALETTES[effectiveTheme] 对齐。AppThemeProvider 挂载后
+      会在 html 内联样式写入完整 --sk-* 变量并覆盖这里的值，本段不参与后续维护。
     -->
     <style>
-      html, body { margin: 0; padding: 0; height: 100%; background: #0d1117; }
-      html[data-theme="light"], html[data-theme="light"] body { background: #f5f7fa; }
+      html {
+        --sk-bg-layout: #141414;
+        --sk-text: #dcdfe3;
+        --sk-border: #32353a;
+        color-scheme: dark;
+      }
+      html[data-theme="light"] {
+        --sk-bg-layout: #f5f7fa;
+        --sk-text: #1f2328;
+        --sk-border: #858c96;
+        color-scheme: light;
+      }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--sk-bg-layout);
+        color: var(--sk-text);
+      }
     </style>
   </head>
   <body>

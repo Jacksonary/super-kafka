@@ -1,19 +1,10 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { api } from "../api";
 import type { AppConfig } from "../types";
-
-const THEME_LS_KEY = "super-kafka:theme";
-
-function readSavedTheme(): "light" | "dark" {
-  try {
-    return localStorage.getItem(THEME_LS_KEY) === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
-}
+import { THEME_LS_KEY, readStoredThemePreference } from "../theme/systemTheme";
 
 const DEFAULT_CONFIG: AppConfig = {
-  theme: readSavedTheme(),
+  theme: readStoredThemePreference(),
   language: "en",
   fetch_limit_default: 100,
   max_message_display_bytes: 1048576,

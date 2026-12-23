@@ -110,7 +110,10 @@ export default function DurationInput({
           disabled={disabled || forever}
         />
         <Select
-          style={{ width: 120 }}
+          // 宽度跟随当前选项文本自适应，避免 "Milliseconds" 在固定 120px 下被截断；
+          // minWidth 防止切换到短选项时控件宽度抖动，popupMatchSelectWidth=false 避免下拉也被裁切。
+          style={{ width: "auto", minWidth: 120 }}
+          popupMatchSelectWidth={false}
           value={unit}
           onChange={(u) => {
             touched.current = true;

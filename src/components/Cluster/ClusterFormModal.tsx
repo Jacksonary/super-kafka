@@ -210,7 +210,7 @@ export default function ClusterFormModal({ open, initialConfig, onClose, onSaved
             <Form.Item
               name="sasl_password"
               label="SASL Password"
-              extra={isEdit ? "Leave empty to keep existing password" : "Stored in OS keychain"}
+              extra={isEdit ? "Leave empty to keep existing password" : "Stored in encrypted local storage"}
             >
               <Input.Password autoComplete="new-password" />
             </Form.Item>

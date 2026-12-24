@@ -13,7 +13,7 @@ export type SecurityProtocol =
   | "SASL_PLAINTEXT"
   | "SASL_SSL";
 
-/** 存在 YAML 中的集群配置（密码不在此，在 keychain） */
+/** 存在 YAML 中的集群配置（密码不在此，存放在本机加密存储中） */
 export interface ClusterConfig {
   id: string;                       // uuid v4
   name: string;
@@ -21,7 +21,7 @@ export interface ClusterConfig {
   security_protocol: SecurityProtocol;
   sasl_mechanism: SaslMechanism | null;
   sasl_username: string | null;
-  // 密码通过 keyring 存储，key = cluster id
+  // 密码通过本机加密存储保存（macOS 加密文件 / Windows、Linux 系统凭据存储），key = cluster id
   ssl_ca_cert_path: string | null;
   ssl_client_cert_path: string | null;
   ssl_client_key_path: string | null;

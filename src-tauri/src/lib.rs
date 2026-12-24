@@ -2,6 +2,7 @@ pub mod cluster_pool;
 pub mod commands;
 pub mod config;
 pub mod kafka_client;
+pub mod secrets;
 pub mod types;
 
 use std::collections::HashMap;

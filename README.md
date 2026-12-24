@@ -17,7 +17,7 @@ Built with [Tauri 2](https://v2.tauri.app/) + Rust + React. No Docker, no JVM, n
 ### Multi-Cluster Management
 - Configure unlimited Kafka clusters; switch between them from the sidebar dropdown
 - In-app add / edit / delete cluster — no manual YAML editing required
-- SASL credentials stored in the OS keychain, never in plain-text configs
+- SASL credentials stored in encrypted local storage (OS credential store on Windows/Linux, AES-256-GCM encrypted file on macOS), never in plain-text configs
 - Per-cluster health indicator (connected / connecting / error) with one-click reconnect
 
 ### Topics
@@ -79,7 +79,7 @@ On first launch the cluster list is empty. Click **+ Add Cluster** in the sideba
 | macOS | `~/Library/Application Support/super-kafka/clusters.yaml` |
 | Windows | `%APPDATA%\super-kafka\clusters.yaml` |
 
-SASL passwords are stored separately in the OS keychain (Secret Service on Linux, Keychain on macOS, Credential Manager on Windows), keyed by cluster id.
+SASL passwords are stored separately from the cluster config, keyed by cluster id: Windows and Linux use the OS credential store (Credential Manager / Secret Service); macOS uses an AES-256-GCM encrypted file under `secrets/` in the config directory (`secrets.key` + `secrets.enc`, owner-only permissions).
 
 App-level preferences (theme, fetch defaults, multi-window, etc.) live in `app.yaml` next to the cluster config.
 
@@ -105,7 +105,7 @@ Cluster config format (YAML list — one entry per cluster):
 | `bootstrap_servers` | Yes | Comma-separated `host:port` list |
 | `security_protocol` | Yes | `PLAINTEXT` / `SASL_PLAINTEXT` / `SASL_SSL` / `SSL` |
 | `sasl_mechanism` | If SASL | `PLAIN` / `SCRAM-SHA-256` / `SCRAM-SHA-512` |
-| `sasl_username` | If SASL | SASL username; password is in the keychain |
+| `sasl_username` | If SASL | SASL username; password is stored in encrypted local storage |
 | `ssl_*` | If SSL | Optional CA / client cert / client key file paths |
 | `request_timeout_ms` | No | Admin request timeout, defaults to 30000 |
 

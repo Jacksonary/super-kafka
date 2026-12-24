@@ -17,7 +17,7 @@
 ### 多集群管理
 - 支持配置任意数量 Kafka 集群，侧边栏下拉切换
 - 应用内直接新增、编辑、删除集群，无需手动改 YAML
-- SASL 密码存储在系统 Keychain，配置文件不落明文
+- SASL 密码存放在本机加密存储中（Windows / Linux 用系统凭据存储，macOS 用 AES-256-GCM 加密文件），配置文件不落明文
 - 集群健康状态指示（已连接 / 连接中 / 错误），一键重连
 
 ### Topic 管理
@@ -79,7 +79,7 @@
 | macOS | `~/Library/Application Support/super-kafka/clusters.yaml` |
 | Windows | `%APPDATA%\super-kafka\clusters.yaml` |
 
-SASL 密码独立存放在系统 Keychain（Linux 走 Secret Service，macOS 走 Keychain，Windows 走 Credential Manager），按 cluster id 索引。
+SASL 密码独立于集群配置存放，按 cluster id 索引：Windows / Linux 使用系统凭据存储（Credential Manager / Secret Service）；macOS 使用配置目录下 `secrets/` 中的 AES-256-GCM 加密文件（`secrets.key` + `secrets.enc`，仅当前用户可读写）。
 
 应用级偏好（主题、fetch 默认值、多开等）保存在 `app.yaml`，与集群配置同目录。
 
@@ -105,7 +105,7 @@ SASL 密码独立存放在系统 Keychain（Linux 走 Secret Service，macOS 走
 | `bootstrap_servers` | 是 | `host:port` 列表，逗号分隔 |
 | `security_protocol` | 是 | `PLAINTEXT` / `SASL_PLAINTEXT` / `SASL_SSL` / `SSL` |
 | `sasl_mechanism` | SASL 时必填 | `PLAIN` / `SCRAM-SHA-256` / `SCRAM-SHA-512` |
-| `sasl_username` | SASL 时必填 | SASL 用户名；密码存在 Keychain |
+| `sasl_username` | SASL 时必填 | SASL 用户名；密码存放在本机加密存储中 |
 | `ssl_*` | SSL 时必填 | 可选的 CA / 客户端证书 / 私钥文件路径 |
 | `request_timeout_ms` | 否 | Admin 请求超时，默认 30000 |
 

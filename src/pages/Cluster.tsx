@@ -85,7 +85,7 @@ function SortableClusterCard({ c, active, onNavigate, onSetActive, onEdit, onDel
           <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(c)} />
           <Popconfirm
             title="Delete this cluster?"
-            description="The credential in keychain will also be removed."
+            description="The stored SASL credential will also be removed."
             onConfirm={() => onDelete(c.id)}
             okButtonProps={{ danger: true }}
           >

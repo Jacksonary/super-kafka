@@ -6,7 +6,7 @@ const APP_DIR: &str = "super-kafka";
 const CLUSTERS_FILE: &str = "clusters.yaml";
 const APP_CONFIG_FILE: &str = "app.yaml";
 
-fn config_dir() -> Result<PathBuf, String> {
+pub(crate) fn config_dir() -> Result<PathBuf, String> {
     let base = dirs::config_dir()
         .ok_or_else(|| "[CONFIG] cannot resolve user config directory".to_string())?;
     let dir = base.join(APP_DIR);
@@ -77,32 +77,14 @@ pub fn save_app_config(config: &AppConfig) -> Result<(), String> {
     Ok(())
 }
 
-const KEYRING_SERVICE: &str = "super-kafka";
-
 pub fn save_sasl_password(cluster_id: &str, password: &str) -> Result<(), String> {
-    let entry = keyring::Entry::new(KEYRING_SERVICE, cluster_id)
-        .map_err(|e| format!("[CONFIG] keyring entry: {e}"))?;
-    entry
-        .set_password(password)
-        .map_err(|e| format!("[CONFIG] keyring set_password: {e}"))
+    crate::secrets::save_sasl_password(cluster_id, password)
 }
 
 pub fn load_sasl_password(cluster_id: &str) -> Result<Option<String>, String> {
-    let entry = keyring::Entry::new(KEYRING_SERVICE, cluster_id)
-        .map_err(|e| format!("[CONFIG] keyring entry: {e}"))?;
-    match entry.get_password() {
-        Ok(p) => Ok(Some(p)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(format!("[CONFIG] keyring get_password: {e}")),
-    }
+    crate::secrets::load_sasl_password(cluster_id)
 }
 
 pub fn delete_sasl_password(cluster_id: &str) -> Result<(), String> {
-    let entry = keyring::Entry::new(KEYRING_SERVICE, cluster_id)
-        .map_err(|e| format!("[CONFIG] keyring entry: {e}"))?;
-    match entry.delete_credential() {
-        Ok(_) => Ok(()),
-        Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("[CONFIG] keyring delete: {e}")),
-    }
+    crate::secrets::delete_sasl_password(cluster_id)
 }

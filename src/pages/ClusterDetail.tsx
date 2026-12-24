@@ -151,7 +151,7 @@ export default function ClusterDetail() {
           </Button>
           <Popconfirm
             title="Delete this cluster?"
-            description="The credential in keychain will also be removed."
+            description="The stored SASL credential will also be removed."
             onConfirm={handleDelete}
             okButtonProps={{ danger: true }}
           >
